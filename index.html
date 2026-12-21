@@ -18,14 +18,35 @@ Kamu bisa ngobrol di sini. Untuk jawaban AI generatif penuh, aplikasi perlu dihu
 <footer class="foot">HANZ AI ULTRA · Dibuat untuk Hanz 🌸</footer></main>
 <script>
 const $=id=>document.getElementById(id);let lastAnswer='Hai Hanz! Ada yang bisa aku bantu?';
+const HANZ_API_URL = "PASTE_CLOUDFLARE_WORKER_URL_HERE";
+const chatHistory = [];
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chat','search','summary'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))}));
 function add(text,who){const d=document.createElement('div');d.className='bubble '+who;d.textContent=text;$('chatlog').appendChild(d);$('chatlog').scrollTop=$('chatlog').scrollHeight}
-function reply(t){let s=t.toLowerCase(),a;if(/halo|hai|hello|hi/.test(s))a='Halo juga! 🌸 Aku HANZ AI ULTRA. Ada yang ingin kamu lakukan?';else if(/nama/.test(s))a='Namaku HANZ AI ULTRA, asisten digital milik Hanz. 💗';else if(/duck|cari|search|internet/.test(s))a='Kamu bisa membuka tab Pencarian web untuk mencari informasi melalui DuckDuckGo.';else if(/ringkas|rangkuman|resume/.test(s))a='Buka tab Ringkas teks, tempel teks yang ingin diringkas, lalu tekan Buat ringkasan.';else a='Pesanmu: "'+t+'". Antarmuka chat sudah aktif, tetapi untuk menjawab pertanyaan bebas dengan kecerdasan AI sungguhan, perlu menghubungkan backend ke model AI dan menyimpan API key sebagai secret. Aku tidak akan berpura-pura sudah terhubung.';lastAnswer=a;add(a,'bot')}
+async function reply(t){
+  if(HANZ_API_URL==="PASTE_CLOUDFLARE_WORKER_URL_HERE"){
+    const a="Backend AI belum dipasang. Tahap berikutnya: deploy worker.js ke Cloudflare, pasang secret GEMINI_API_KEY, lalu isi alamat Worker di HANZ_API_URL.";
+    lastAnswer=a;add(a,'bot');return;
+  }
+  const sendButton=$('send');sendButton.disabled=true;sendButton.textContent='...';
+  chatHistory.push({role:'user',text:t});
+  try{
+    const res=await fetch(HANZ_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Koneksi AI gagal.');
+    lastAnswer=data.answer||'AI tidak mengirim jawaban.';
+    chatHistory.push({role:'model',text:lastAnswer});
+    add(lastAnswer,'bot');
+  }catch(err){
+    chatHistory.pop();
+    lastAnswer='Maaf, koneksi AI belum berhasil: '+err.message;
+    add(lastAnswer,'bot');
+  }finally{sendButton.disabled=false;sendButton.textContent='Kirim'}
+}
 $('send').onclick=()=>{let t=$('chatinput').value.trim();if(!t)return;add(t,'user');$('chatinput').value='';reply(t)};$('chatinput').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});
 $('searchbtn').onclick=()=>{let q=$('query').value.trim();if(q)window.open('https://duckduckgo.com/?q='+encodeURIComponent(q),'_blank','noopener')};$('query').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchbtn').click()});
 function summarize(t){let sentences=t.replace(/\s+/g,' ').match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[];sentences=sentences.map(x=>x.trim()).filter(x=>x.length>25);if(sentences.length<2)return t.trim()||'Masukkan teks terlebih dahulu.';let words=t.toLowerCase().match(/[a-zA-ZÀ-ÿ0-9]{3,}/g)||[],freq={};words.forEach(w=>freq[w]=(freq[w]||0)+1);let scored=sentences.map((s,i)=>({s,i,score:(s.toLowerCase().match(/[a-zA-ZÀ-ÿ0-9]{3,}/g)||[]).reduce((n,w)=>n+(freq[w]||0),0)/(s.length**.45)}));let count=Math.max(2,Math.ceil(sentences.length*.28));return scored.sort((a,b)=>b.score-a.score).slice(0,count).sort((a,b)=>a.i-b.i).map(x=>'• '+x.s).join('\n\n')}
 $('summarize').onclick=()=>{$('summaryout').textContent=summarize($('source').value)};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('summaryout').textContent);$('copy').textContent='Tersalin ✓';setTimeout(()=>$('copy').textContent='Salin hasil',1500)}catch(e){$('summaryout').focus()}};
 $('speak').onclick=()=>{if(!('speechSynthesis'in window)){alert('Browser ini belum mendukung suara.');return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(lastAnswer);u.lang='id-ID';u.rate=1;let v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith('id')&&/female| wanita|zira/i.test(x.name))||speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith('id'));if(v)u.voice=v;speechSynthesis.speak(u)};
 $('mic').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voicehint').textContent='Browser ini belum mendukung input suara. Coba Chrome.';return}let r=new SR();r.lang='id-ID';r.onresult=e=>{$('chatinput').value=e.results[0][0].transcript};r.onerror=()=>{$('voicehint').textContent='Mikrofon tidak dapat digunakan. Periksa izin browser.'};r.start();$('voicehint').textContent='Mendengarkan...'};
-$('clear').onclick=()=>{$('chatlog').innerHTML='';lastAnswer='Hai Hanz! Ada yang bisa aku bantu?';add(lastAnswer,'bot')};
+$('clear').onclick=()=>{$('chatlog').innerHTML='';chatHistory.length=0;lastAnswer='Hai Hanz! Ada yang bisa aku bantu?';add(lastAnswer,'bot')};
 </script></body></html>
