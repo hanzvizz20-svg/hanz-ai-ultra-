@@ -18,12 +18,12 @@ Kamu bisa ngobrol di sini. Untuk jawaban AI generatif penuh, aplikasi perlu dihu
 <footer class="foot">HANZ AI ULTRA · Dibuat untuk Hanz 🌸</footer></main>
 <script>
 const $=id=>document.getElementById(id);let lastAnswer='Hai Hanz! Ada yang bisa aku bantu?';
-const HANZ_API_URL = "PASTE_CLOUDFLARE_WORKER_URL_HERE";
+const HANZ_API_URL = "https://hanz-ai-ultra.hanzvizz20.workers.dev";
 const chatHistory = [];
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['chat','search','summary'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab))}));
 function add(text,who){const d=document.createElement('div');d.className='bubble '+who;d.textContent=text;$('chatlog').appendChild(d);$('chatlog').scrollTop=$('chatlog').scrollHeight}
 async function reply(t){
-  if(HANZ_API_URL==="PASTE_CLOUDFLARE_WORKER_URL_HERE"){
+  if(HANZ_API_URL==="https://hanz-ai-ultra.hanzvizz20.workers.dev"){
     const a="Backend AI belum dipasang. Tahap berikutnya: deploy worker.js ke Cloudflare, pasang secret GEMINI_API_KEY, lalu isi alamat Worker di HANZ_API_URL.";
     lastAnswer=a;add(a,'bot');return;
   }
